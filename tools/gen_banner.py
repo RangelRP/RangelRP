@@ -304,8 +304,6 @@ def build(phase, title):
     L.append('<path d="M842 210Q960 146 1078 210Z" fill="#a4afbc"/><rect x="840" y="207" width="240" height="7" fill="#7d8996"/>'
              '<path d="M870 202Q960 160 1050 202" stroke="#c6cfd9" stroke-width="2.4" fill="none"/>'
              '<path d="M900 190Q960 168 1020 190" stroke="#b5bfca" stroke-width="1.4" fill="none"/>')
-    L.append('<circle cx="960" cy="193" r="12" fill="#e8762b" stroke="#3b2416" stroke-width="1.1"/>'
-             '<path d="M948 193H972M960 181V205M951.5 184.5Q958 193 951.5 201.5M968.5 184.5Q962 193 968.5 201.5" stroke="#3b2416" stroke-width="1" fill="none"/>')
     b, g = windows_row((858,), 221, 204, 9, "#5b6874", "w2", "#ffd48a", plain)
     L.append(b)
     L.append('<rect x="934" y="238" width="52" height="24" fill="#47525d"/><rect x="926" y="233" width="68" height="6" fill="#e8762b"/>')
