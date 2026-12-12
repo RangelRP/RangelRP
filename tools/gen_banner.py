@@ -83,6 +83,12 @@ def css(phase):
 .jet{transform-box:view-box;transform-origin:%dpx %dpx;animation:jet 1.7s ease-in-out infinite alternate}
 @keyframes hue{0%%{fill:#ff6b9a;stroke:#ff6b9a}25%%{fill:#ffd166;stroke:#ffd166}50%%{fill:#5ee1ff;stroke:#5ee1ff}75%%{fill:#a98bff;stroke:#a98bff}100%%{fill:#ff6b9a;stroke:#ff6b9a}}
 .hue{animation:hue 9s linear infinite}
+@keyframes smoke{0%%{transform:translate(0,0) scale(.5);opacity:0}15%%{opacity:.75}100%%{transform:translate(24px,-64px) scale(2);opacity:0}}
+.sm{transform-box:fill-box;transform-origin:center;opacity:0;animation:smoke 7s ease-out infinite}
+@keyframes bounce{0%%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.6,.4,1)}50%%{transform:translateY(-46px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}100%%{transform:translateY(0)}}
+.ball{animation:bounce 1.3s infinite}
+@keyframes squash{0%%,100%%{transform:scale(1);opacity:.28}50%%{transform:scale(.45);opacity:.1}}
+.bsh{transform-box:fill-box;transform-origin:center;opacity:.28;animation:squash 1.3s ease-in-out infinite}
 @keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
 .sw1{transform-box:view-box;transform-origin:452px 118px;animation:sway 5s ease-in-out infinite alternate}
 .sw2{transform-box:view-box;transform-origin:497px 146px;animation:sway 6.2s ease-in-out -2s infinite alternate}
@@ -136,6 +142,47 @@ def palm(x, base, tx, ty, cls):
                   % (tx, ty, mx, my - 1, ex, ey - 1))
     fr.append('<circle cx="%d" cy="%d" r="3.5" fill="#6b5236"/></g>' % (tx, ty + 2))
     return "".join(s + fr)
+
+
+def plain(x, y, w, h, fill):
+    return '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>' % (x, y, w, h, fill)
+
+
+def coffee_branch(p0, p1, p2, nodes, leaf, rnd):
+    """A coffee branch seen up close: opposite pairs of glossy pointed leaves, cherry clusters at each node."""
+    def at(t):
+        x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0]
+        y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
+        dx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0])
+        dy = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1])
+        return x, y, math.degrees(math.atan2(dy, dx))
+
+    def one_leaf(x, y, ang, ln):
+        w = ln * .42
+        return ('<g transform="translate(%.1f %.1f) rotate(%.1f)">'
+                '<path d="M0 0Q%.1f %.1f %.1f 0Q%.1f %.1f 0 0Z" fill="%s"/>'
+                '<path d="M0 0Q%.1f %.1f %.1f %.1f" fill="none" stroke="#7fb36a" stroke-width=".5" opacity=".7"/>'
+                '<path d="M1.5 0H%.1f" stroke="#86b96f" stroke-width=".8"/></g>'
+                % (x, y, ang, ln * .45, -w, ln, ln * .45, w, rnd.choice(("#2d6a2a", "#357a30", "#28602a")),
+                   ln * .4, -w * .8, ln * .85, -w * .25, ln - 3))
+
+    s = ['<path d="M%.1f %.1fQ%.1f %.1f %.1f %.1f" fill="none" stroke="#5b4a2e" stroke-width="3.4" stroke-linecap="round"/>'
+         % (p0[0], p0[1], p1[0], p1[1], p2[0], p2[1])]
+    leaves, cherries = [], []
+    for i in range(1, nodes + 1):
+        t = i / (nodes + .4)
+        x, y, ang = at(t)
+        ln = leaf * (1.1 - .35 * t)
+        for side in (-1, 1):
+            leaves.append(one_leaf(x, y, ang + side * (58 + rnd.uniform(-10, 10)), ln))
+        for _ in range(rnd.randint(7, 9)):
+            cx, cy = x + rnd.uniform(-4.5, 4.5), y + rnd.uniform(-3.5, 4)
+            col = rnd.choice(("#c0261c", "#d0331f", "#a51b14", "#c0261c", "#e2ad2f", "#8fb04a"))
+            cherries.append('<circle cx="%.1f" cy="%.1f" r="3.7" fill="%s" stroke="#5e120d" stroke-width=".4"/>'
+                            '<circle cx="%.1f" cy="%.1f" r="1" fill="#fff" opacity=".55"/>' % (cx, cy, col, cx - 1.2, cy - 1.2))
+    x, y, ang = at(1)
+    leaves.append(one_leaf(x, y, ang - 20, leaf * .6) + one_leaf(x, y, ang + 20, leaf * .55))
+    return "".join(s + leaves + cherries)
 
 
 def windows_row(xs, y, w, h, day, cls, lit, shape=arched):
@@ -205,18 +252,14 @@ def build(phase, title):
     L.append('<path d="M0 224Q170 214 330 214Q520 203 700 210T1200 206V260H0Z" fill="#7b9254"/>')
     L.append('<path d="M640 222Q820 209 980 216T1200 214V260H640Z" fill="#6c8a45"/>')
     rows = []
-    for i in range(5):
-        rows.append('<path d="M%d %dQ%d %d %d %d" fill="none" stroke="#4d6a31" stroke-width="1.4" stroke-dasharray="2.5 3.5"/>'
-                    % (360 + i * 6, 216 + i * 4, 540, 206 + i * 4, 700, 212 + i * 4))
-        rows.append('<path d="M%d %dQ%d %d %d %d" fill="none" stroke="#45622b" stroke-width="1.4" stroke-dasharray="2.5 3.5"/>'
-                    % (700, 224 + i * 4, 880, 211 + i * 4, 1060, 219 + i * 4))
+    for i in range(7):
+        rows.append('<path d="M%d %dQ%d %d %d %d" fill="none" stroke="#3f5c27" stroke-width="2" stroke-dasharray="2.5 3"/>'
+                    % (10 + i * 6, 224 + i * 4, 330, 211 + i * 4, 700, 212 + i * 4))
+        rows.append('<path d="M%d %dQ%d %d %d %d" fill="none" stroke="#3a5523" stroke-width="2" stroke-dasharray="2.5 3"/>'
+                    % (700, 224 + i * 4, 880, 211 + i * 4, 1200, 219 + i * 4))
     L.append("".join(rows))
-    # Pedrocao arena on the plateau
-    L.append('<path d="M1012 207V199Q1043 186 1074 199V207Z" fill="#8a97a4"/><rect x="1008" y="206" width="70" height="4" fill="#77838f"/>')
-    lights.append('<g class="w2"><ellipse cx="1043" cy="190" rx="44" ry="16" fill="url(#gArena)" opacity=".35"/>'
-                  '<path d="M1018 204H1068" stroke="#ffd48a" stroke-width="1.2" stroke-dasharray="2 3"/></g>')
     farm = "".join('<circle cx="%d" cy="%d" r="1.1" fill="#ffd48a"/>' % (x, y)
-                   for x, y in ((380, 212), (455, 209), (612, 207), (725, 214), (790, 219), (868, 214), (948, 219), (1110, 210), (1165, 213)))
+                   for x, y in ((432, 210), (468, 213), (506, 208), (752, 215), (788, 219), (822, 214), (842, 221)))
     lights.append('<g class="w3">%s</g>' % farm)
 
     # colonial buildings
@@ -224,12 +267,50 @@ def build(phase, title):
              '<rect x="-4" y="256" width="150" height="7" fill="#d9c7a8"/>')
     b, g = windows_row((10, 38, 66, 94, 122), 226, 12, 24, "#5b6874", "w1", "#ffc56a")
     L.append(b); lights.append(g)
-    L.append('<rect x="884" y="220" width="120" height="43" fill="#f0e2c8"/><path d="M880 221H1008L998 211H890Z" fill="#b45a3c"/>'
-             '<rect x="1040" y="216" width="170" height="47" fill="#ece0c9"/><path d="M1036 217H1212L1202 205H1046Z" fill="#a9523a"/>')
-    b, g = windows_row((896, 922, 948, 974), 231, 11, 21, "#5b6874", "w3", "#ffc56a")
+    L.append('<rect x="1056" y="216" width="160" height="47" fill="#ece0c9"/><path d="M1052 217H1212L1202 205H1062Z" fill="#a9523a"/>')
+    b, g = windows_row((1076, 1104, 1132, 1160), 228, 12, 23, "#5b6874", "w2", "#ffc56a")
     L.append(b); lights.append(g)
-    b, g = windows_row((1054, 1082, 1110, 1138, 1166), 228, 12, 23, "#5b6874", "w2", "#ffc56a")
+
+    # shoe factory (Franca, capital do calcado): sawtooth roof, chimney, shoe on the sign
+    L.append('<rect x="262" y="212" width="148" height="50" fill="#c27d55"/>')
+    L.append("".join('<path d="M262 %dH410" stroke="#a9653f" stroke-width=".6" opacity=".7"/>' % y for y in range(218, 262, 6)))
+    for i in range(5):
+        x0 = 262 + i * 29.6
+        L.append('<path d="M%.1f 212V195L%.1f 212Z" fill="#87432e"/><path d="M%.1f 196V212" stroke="#a7c7d6" stroke-width="3"/>'
+                 % (x0, x0 + 29.6, x0 + 1.5))
+    L.append('<rect x="392" y="138" width="12" height="74" fill="#9a4c33"/><rect x="390" y="136" width="16" height="5" fill="#7a3a26"/>'
+             '<rect x="392" y="160" width="12" height="3" fill="#7a3a26"/><rect x="392" y="186" width="12" height="3" fill="#7a3a26"/>')
+    L.append("".join('<circle class="sm" style="animation-delay:%ss" cx="398" cy="130" r="6" fill="#ebe7e1"/>' % d
+                     for d in (0, -2.4, -4.8)))
+    # rooftop sign: a big leather oxford shoe on two posts, toe pointing right
+    shoe = ('M4 34V15Q4 6 13 6H31Q35 6 37 10L45 20Q51 25 63 25L83 27Q99 29 99 37V38H4Z')
+    L.append('<path d="M300 196V186M362 196V186" stroke="#3a2a20" stroke-width="2.4"/>'
+             '<g transform="translate(282 145)">'
+             '<path d="%s" fill="#7a4126"/>'
+             '<path d="M37 10L45 20Q51 25 63 25L83 27Q95 28 98 33Q86 31 64 30Q48 29 41 21Z" fill="#94532f"/>'
+             '<path d="M4 15Q4 6 13 6H31Q35 6 37 10L40 14Q24 12 8 16Z" fill="#5f311c"/>'
+             '<path d="M39 13L46 12M41 16L48 15M43 19L50 18" stroke="#e8d5b0" stroke-width="1.1"/>'
+             '<path d="M8 33Q40 31 63 31Q84 31 96 35" stroke="#c99a6a" stroke-width=".7" stroke-dasharray="2 1.6" fill="none"/>'
+             '<path d="M66 27Q80 27 92 31" stroke="#c98a58" stroke-width="2" fill="none" opacity=".6"/>'
+             '<path d="M2 38H100Q101 43 96 43H7Q2 43 2 38Z" fill="#2a170d"/><rect x="4" y="40" width="20" height="5" rx="1" fill="#1c0f08"/>'
+             '</g>' % shoe)
+    b, g = windows_row((270, 288, 306, 324, 342, 360), 243, 11, 11, "#5b6874", "w1", "#ffc56a", plain)
     L.append(b); lights.append(g)
+    L.append('<rect x="384" y="240" width="18" height="22" fill="#5a3a2a"/>')
+
+    # Pedrocao, the basketball arena (generic arena shape)
+    L.append('<rect x="852" y="208" width="216" height="54" fill="#e1e4e8"/>')
+    L.append("".join('<rect x="%d" y="214" width="3.5" height="48" fill="#c4c9d0"/>' % x for x in range(858, 1068, 15)))
+    L.append('<path d="M842 210Q960 146 1078 210Z" fill="#a4afbc"/><rect x="840" y="207" width="240" height="7" fill="#7d8996"/>'
+             '<path d="M870 202Q960 160 1050 202" stroke="#c6cfd9" stroke-width="2.4" fill="none"/>'
+             '<path d="M900 190Q960 168 1020 190" stroke="#b5bfca" stroke-width="1.4" fill="none"/>')
+    L.append('<circle cx="960" cy="193" r="12" fill="#e8762b" stroke="#3b2416" stroke-width="1.1"/>'
+             '<path d="M948 193H972M960 181V205M951.5 184.5Q958 193 951.5 201.5M968.5 184.5Q962 193 968.5 201.5" stroke="#3b2416" stroke-width="1" fill="none"/>')
+    b, g = windows_row((858,), 221, 204, 9, "#5b6874", "w2", "#ffd48a", plain)
+    L.append(b)
+    L.append('<rect x="934" y="238" width="52" height="24" fill="#47525d"/><rect x="926" y="233" width="68" height="6" fill="#e8762b"/>')
+    lights.append('<g class="w2"><ellipse cx="960" cy="176" rx="140" ry="36" fill="url(#gArena)" opacity=".5"/>%s'
+                  '<rect x="934" y="238" width="52" height="24" fill="#ffd48a" opacity=".8"/></g>' % g)
 
     # cathedral (Catedral de Nossa Senhora da Conceicao, simplified)
     body = ('<rect x="515" y="181" width="108" height="76"/><rect x="657" y="183" width="80" height="74"/>'
@@ -263,8 +344,7 @@ def build(phase, title):
     # palms and mid trees
     L.append(palm(462, 262, 452, 118, "sw1"))
     L.append(palm(500, 262, 497, 146, "sw2"))
-    for cx, top, r in ((60, 205, 26), (300, 214, 22), (545, 226, 20), (760, 222, 24), (705, 232, 18),
-                       (905, 226, 22), (990, 232, 20), (1060, 236, 18)):
+    for cx, top, r in ((60, 205, 26), (545, 226, 20), (760, 222, 24), (705, 232, 18)):
         L.append(tree(cx, 262, top, r))
     # plaza
     L.append('<rect y="256" width="1200" height="64" fill="url(#gPlaza)"/>')
@@ -272,7 +352,7 @@ def build(phase, title):
     L.append('<path d="M0 300Q600 286 1200 304" stroke="#e0c7a8" stroke-width="2" fill="none" opacity=".6"/>'
              '<path d="M260 320Q560 296 980 320" stroke="#e0c7a8" stroke-width="1.5" fill="none" opacity=".5"/>')
     # benches
-    for bx, by in ((556, 284), (1000, 296)):
+    for bx, by in ((556, 284),):
         L.append('<rect x="%d" y="%d" width="38" height="3.5" fill="#5b3e28"/><rect x="%d" y="%d" width="38" height="3" fill="#6b4a30"/>'
                  '<path d="M%d %dV%dM%d %dV%d" stroke="#3d2a1c" stroke-width="2"/>'
                  % (bx, by, bx, by - 7, bx + 4, by, by + 7, bx + 34, by, by + 7))
@@ -284,6 +364,16 @@ def build(phase, title):
         lights.append('<g class="lamps"><circle cx="%d" cy="%d" r="30" fill="url(#gLamp)"/><rect x="%d" y="%d" width="6" height="8" rx="1" fill="#ffe6a6"/>'
                       '<ellipse cx="%d" cy="%d" rx="34" ry="5" fill="#ffc86b" opacity=".22"/></g>'
                       % (lx, ly - 51, lx - 3, ly - 55, lx, ly + 2))
+    # basketball hoop with a bouncing ball
+    L.append('<path d="M1124 306V222M1124 226H1112" stroke="#3a3f46" stroke-width="3"/>'
+             '<rect x="1086" y="206" width="26" height="20" fill="#f5f5f2" stroke="#3a3f46" stroke-width="1"/>'
+             '<rect x="1093.5" y="212" width="11" height="9" fill="none" stroke="#e8762b" stroke-width="1.2"/>'
+             '<path d="M1090 228L1093 240M1099 229V241M1108 228L1105 240M1091.5 234.5H1106.5" stroke="#f2f2f2" stroke-width=".8"/>'
+             '<ellipse cx="1099" cy="227.5" rx="9" ry="2.1" fill="none" stroke="#e8762b" stroke-width="1.9"/>')
+    L.append('<ellipse class="bsh" cx="1072" cy="306" rx="8" ry="2" fill="#000"/>'
+             '<g class="ball"><circle cx="1072" cy="298" r="7.5" fill="#e8762b" stroke="#3b2416" stroke-width=".8"/>'
+             '<path d="M1064.5 298H1079.5M1072 290.5V305.5M1066.5 293Q1070.5 298 1066.5 303M1077.5 293Q1073.5 298 1077.5 303" stroke="#3b2416" stroke-width=".7" fill="none"/></g>')
+
     # Fonte Luminosa
     fx, fy = FOUNTAIN
     L.append('<ellipse cx="%d" cy="%d" rx="60" ry="11" fill="#d6c6ae"/><ellipse cx="%d" cy="%d" rx="52" ry="7.5" fill="#7fb0c6"/>'
@@ -325,7 +415,9 @@ def build(phase, title):
     L.append('<path d="M40 90C80 70 130 64 190 30" stroke="#4a3424" stroke-width="7" fill="none"/>')
     for cx, cy, r in ((20, 22, 56), (95, -4, 52), (175, -10, 48), (255, 2, 40), (318, -14, 34), (-6, 100, 40), (22, 150, 28), (230, 34, 22)):
         L.append(canopy(cx, cy, r, "#2e4a25", "#3f6230", "#86a85a"))
-    L.append(canopy(18, 312, 34, "#30502a", "#41682f", "#86a85a") + canopy(78, 322, 24, "#30502a", "#41682f", "#86a85a"))
+    L.append(coffee_branch((-14, 334), (40, 266), (160, 262), 5, 44, rnd))
+    L.append(coffee_branch((-16, 296), (16, 236), (92, 210), 4, 36, rnd))
+    L.append(coffee_branch((470, 340), (390, 300), (276, 302), 4, 40, rnd))
     L.append('<path d="M1158 320C1150 260 1146 210 1140 170C1132 130 1112 105 1090 88L1096 82C1122 98 1140 120 1148 150'
              'C1152 120 1166 90 1186 64L1194 70C1174 96 1160 130 1158 168C1160 220 1166 270 1172 320Z" fill="#4e3626"/>')
     for cx, cy, r in ((1082, 78, 34), (1130, 40, 38), (1190, 30, 34), (1060, 130, 26), (1112, 112, 28), (1190, 100, 30), (1150, 150, 22), (1210, 160, 22)):
