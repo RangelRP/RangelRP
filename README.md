@@ -1,8 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/franca-night.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/franca-sunset.png">
-    <img src="assets/franca-sunset.png" width="100%" alt="An illustration of Franca, São Paulo, featuring the historic sundial and cathedral">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/franca-night.svg">
+    <img src="assets/franca-day.svg" width="100%" alt="Franca, São Paulo, through a day and a night: the 1887 sundial casts a moving shadow while the cathedral and the Fonte Luminosa light up">
   </picture>
 </p>
 
